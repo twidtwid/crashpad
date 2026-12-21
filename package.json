@@ -1,6 +1,6 @@
 {
   "name": "crashpad",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A local Apple crash report parser and root-cause analysis harness.",
   "private": true,
   "license": "MIT",

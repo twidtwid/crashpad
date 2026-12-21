@@ -1,6 +1,11 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+## 0.3.1 - 2026-12-20
+
+- Added synthetic macOS Tahoe and iOS 26 crash reports to the parser tests. They cover triggered-thread selection and watchdog detection by termination code.
+- Updated the development and Docker defaults to Node.js 26. CI now runs on Node.js 22, 24, and 26 with pinned GitHub Actions.
+- Added weekly Dependabot checks for npm, GitHub Actions, and Docker.
+- Clarified how to try the public demo, analyze local files, and keep generated reports private.
 
 ## 0.3.0 - 2026-06-01
 
