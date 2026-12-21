@@ -8,6 +8,10 @@ npm-debug.log*
 !examples/*.ips
 !examples/*.crash
 
+# Only these synthetic reports belong in the parser tests.
+!/test/fixtures/macos-tahoe.ips
+!/test/fixtures/ios-26.ips
+
 # Generated local analysis output can contain crash-report details.
 reports/
 
