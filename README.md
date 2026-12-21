@@ -1,8 +1,70 @@
 # CrashPad
 
-A small web app for analyzing Apple crash reports. It accepts `.ips` JSON crash reports from iOS, macOS, Catalyst, and simulator targets, plus legacy text `.crash` reports, and produces a structured report that explains the likely root-cause path in plain language.
+CrashPad reads Apple crash reports and explains what stopped the process and where to look next. Open an `.ips` or legacy `.crash` file from macOS, iOS, Mac Catalyst, or a simulator. Your file stays in the browser tab.
 
-The analyzer is based on Apple's crash report documentation:
+[What changed in v0.3.1](CHANGELOG.md#031---2026-12-20)
+
+## Quick Start
+
+Use [Node.js 26 LTS](https://nodejs.org/en/download) with its bundled npm. CrashPad has no npm dependencies, so you can start it directly from the repository root.
+
+```sh
+npm start
+```
+
+Open [CrashPad locally](http://127.0.0.1:4173/) and select the [sanitized QLThumbnail example](examples/qlthumbnail.ips). To inspect your own report, drag it onto the page or choose **Open .ips / .crash**.
+
+## Reading a report
+
+- **Crash Story** shows the exception, the termination reason, and which stack frame to inspect first.
+- **Root Cause Guide** explains the evidence. For example, `EXC_CRASH (SIGABRT)` describes how the process ended. The Last Exception Backtrace can point to the call that threw the exception.
+- **Symbolication Readiness** identifies frames that need a matching dSYM to recover function names.
+- **Collection Context** suggests where to find supporting evidence in device logs, Xcode Organizer, or MetricKit.
+
+CrashPad accepts [two-object IPS crash reports](https://developer.apple.com/documentation/xcode/interpreting-the-json-format-of-a-crash-report) with `bug_type` `309`. Other IPS logs, such as stackshots, use different formats. Confirm suspected causes with symbols, a debugger, or additional reports.
+
+## Command-line analysis
+
+Place local `.ips` or `.crash` files in the repository root.
+
+```sh
+npm run analyze
+```
+
+The command reads the root directory and `examples/`. Check `reports/analysis-summary.md` for results and parse failures. Each successful analysis also produces a `.analysis.json` file in `reports/`.
+
+## Privacy
+
+Files you select or drop stay in the current tab because they are not network uploads. Choose **Forget Report**, reload, or close the tab to clear the report from memory. **Export JSON** and **Copy Summary** run locally.
+
+The server publishes its policy at `/privacy` and aggregate daily counts at `/stats`. It counts visits, analyses by source, parse failures, and print, export, and copy actions. These counters exclude IP addresses, user agents, file names, report contents, stack traces, and identifiers.
+
+Keep reports and exports private. They can contain process paths, bundle identifiers, incident IDs, and stack traces. Git ignores crash logs in the repository root and generated `reports/` output. Reserve `examples/` for sanitized public samples.
+
+## Development
+
+Run `npm run ci` for syntax checks and the full test suite, or `npm test` for tests alone. CI covers Node.js 22, 24, and 26.
+
+The [parser tests](test/crashParser.test.mjs) read two synthetic reports from `test/fixtures/`. The server lists only the QLThumbnail demo.
+
+| Fixture | What the test checks |
+| --- | --- |
+| [macOS Tahoe 26.1](test/fixtures/macos-tahoe.ips) | Select the triggered worker when a translated process omits `faultingThread`. |
+| [iOS 26.1](test/fixtures/ios-26.ips) | Recognize the FrontBoard watchdog code `0x8badf00d` without a text description. |
+
+The [browser app](src/app.js) and [command-line analyzer](scripts/analyze-folder.js) share the [parser](src/crashParser.js). The [local server](scripts/server.js) serves the app and records aggregate counts.
+
+## Deployment
+
+The server defaults to `127.0.0.1:4173`. Set `HOST` and `PORT` to change the listener. Set `CRASHPAD_STATS_PATH` to move aggregate counts from `.data/stats.json`.
+
+```sh
+HOST=0.0.0.0 PORT=8080 npm start
+```
+
+The [Dockerfile](Dockerfile) uses these container settings. See the [Sprite deployment guide](docs/DEPLOYMENT.md) for the public instance.
+
+## Apple crash report references
 
 - [Diagnosing issues using crash reports and device logs](https://developer.apple.com/documentation/xcode/diagnosing-issues-using-crash-reports-and-device-logs)
 - [Analyzing a crash report](https://developer.apple.com/documentation/xcode/analyzing-a-crash-report)
@@ -10,81 +72,11 @@ The analyzer is based on Apple's crash report documentation:
 - [Interpreting the JSON format of a crash report](https://developer.apple.com/documentation/xcode/interpreting-the-json-format-of-a-crash-report)
 - [Identifying the cause of common crashes](https://developer.apple.com/documentation/xcode/identifying-the-cause-of-common-crashes)
 
-## Features
-
-- Open or drag in `.ips` and `.crash` reports.
-- Keep chosen reports ephemeral: parsing happens in the browser tab, no report file is posted to the server, and Forget Report clears in-memory report data.
-- Record public, privacy-preserving aggregate stats for visits, analyses, parse failures, local actions, and real daily buckets without storing report contents or identifiers.
-- Parse Apple's two-object IPS JSON format and reject non-crash IPS logs.
-- Render summary, environment, exception and termination fields, diagnostics, crashed thread frames, binary images, and raw JSON.
-- Explain likely root cause using documented clues such as Last Exception Backtrace, VM Region Info, exception notes, triggered thread, and thread-state registers.
-- Surface Crash Story, Symbolication Readiness, and Collection Context sections for dSYM gaps, OS terminations, and related Apple data sources such as Xcode Organizer, device logs, and MetricKit.
-- Analyze all local reports from the command line and write Markdown/JSON output.
-- Run without runtime dependencies; the app uses browser ES modules and Node.js built-ins.
-
-## Quick Start
-
-```sh
-npm start
-```
-
-Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/). The app lists one sanitized QLThumbnail example from `examples/`.
-
-Run checks:
-
-```sh
-npm run ci
-```
-
-Analyze local reports:
-
-```sh
-npm run analyze
-```
-
-Generated analysis files are written to `reports/`.
-
-## Privacy Model
-
-Crash reports can contain device models, OS builds, process paths, bundle identifiers, incident identifiers, stack traces, and diagnostic messages. This repo intentionally ignores real `.ips` and `.crash` files, plus generated `reports/` output. Only the sanitized QLThumbnail demo under `examples/` is committed.
-
-The browser file-open flow does not transmit report file contents to the server. The file picker and drop target read the report with browser JavaScript in the current tab; they are not network uploads. The report is retained in page memory until the user clicks Forget Report, reloads the page, or closes the tab. Export JSON and Copy Summary are local browser actions initiated by the user.
-
-The hosted page includes `/privacy`, which states the same policy in user-facing language. CrashPad also exposes `/stats`, a public page backed by aggregate counters and daily aggregate buckets for visits, reports analyzed, example versus browser-local analyses, parse failures, and user-triggered print/export/copy actions. Those counters do not store IP addresses, user agents, file names, report contents, stack traces, or identifiers.
-
-Before making a fork or deployment public, review any added fixtures and generated artifacts for private paths, identifiers, proprietary symbols, or user data.
-
-## Deployment
-
-The server reads `PORT` and `HOST` from the environment. For local development it defaults to `127.0.0.1:4173`; container hosts should set `HOST=0.0.0.0`. Aggregate stats are stored at `.data/stats.json` by default and can be redirected with `CRASHPAD_STATS_PATH`.
-
-```sh
-HOST=0.0.0.0 PORT=8080 npm start
-```
-
-A minimal `Dockerfile` is included for Fly.io-style container deployment. The current public Sprite deployment is documented in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-
-## Report Interpretation
-
-The Root Cause Guide separates the crash mechanism from the likely cause. For example, `EXC_CRASH (SIGABRT)` usually describes how the process quit, while a Last Exception Backtrace may identify the API path that threw an uncaught language exception. For memory faults, the guide highlights exception subtype, VM Region Info, and CPU registers such as `pc`, `lr`, `far`, and `esr`.
-
-This tool is a triage aid. It does not replace symbolication, Xcode debugging, sanitizers, device logs, or careful comparison across multiple reports.
-
-## Development
-
-```sh
-npm test
-npm run check
-npm run analyze
-```
-
-The parser lives in `src/crashParser.js`. The browser harness lives in `index.html`, `src/app.js`, `src/stats.js`, and `src/styles.css`. The local server is `scripts/server.js`.
-
 ## Accessibility and Translation
 
 The UI targets WCAG 2.2 AA checks for the main analyzer, privacy page, and stats page. Keep interactive controls keyboard reachable, preserve visible `:focus-visible` styling, and run an axe scan when changing layouts or generated report markup.
 
-Static and dynamic UI strings live in `src/i18n/en.js`. Static HTML uses `data-i18n*` attributes applied by `src/i18n/dom.js`; report rendering calls `t()` directly. To add a locale, copy the English catalog, translate values only, and load that catalog from the same i18n boundary.
+Static and dynamic UI strings live in `src/i18n/en.js`. The `src/i18n/dom.js` module applies translations to HTML with `data-i18n*` attributes. Report rendering calls `t()` directly. To add a locale, copy the English catalog, translate values only, and load it from the same module.
 
 ## License
 

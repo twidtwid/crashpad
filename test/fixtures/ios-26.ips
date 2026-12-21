@@ -1,0 +1,41 @@
+{"bug_type":"309","name":"LaunchDemo","bundleID":"com.example.LaunchDemo","platform":2,"os_version":"iPhone OS 26.1 (23B85)","incident_id":"DEMO-IOS-26","timestamp":"2025-11-12 10:00:20.0000 +0000"}
+{
+  "version": 2,
+  "incident": "DEMO-IOS-26",
+  "procName": "LaunchDemo",
+  "procPath": "/private/var/containers/Bundle/Application/DEMO/LaunchDemo.app/LaunchDemo",
+  "bundleInfo": {
+    "CFBundleIdentifier": "com.example.LaunchDemo",
+    "CFBundleShortVersionString": "1.0",
+    "CFBundleVersion": "1"
+  },
+  "modelCode": "iPhone17,1",
+  "cpuType": "ARM-64",
+  "osVersion": { "train": "iPhone OS 26.1", "build": "23B85", "releaseType": "User", "isEmbedded": true },
+  "procLaunch": "2025-11-12 10:00:00.0000 +0000",
+  "captureTime": "2025-11-12 10:00:20.0000 +0000",
+  "exception": { "type": "EXC_CRASH", "signal": "SIGKILL", "rawCodes": [0, 0] },
+  "termination": { "namespace": "FRONTBOARD", "code": 2343432205, "flags": 6 },
+  "faultingThread": 0,
+  "threads": [
+    {
+      "id": 201,
+      "triggered": true,
+      "queue": "com.apple.main-thread",
+      "frames": [
+        { "imageIndex": 0, "imageOffset": 8192, "symbol": "loadCatalog", "symbolLocation": 64 },
+        { "imageIndex": 0, "imageOffset": 4096, "symbol": "main", "symbolLocation": 12 }
+      ]
+    }
+  ],
+  "usedImages": [
+    {
+      "name": "LaunchDemo",
+      "path": "/private/var/containers/Bundle/Application/DEMO/LaunchDemo.app/LaunchDemo",
+      "arch": "arm64",
+      "base": 4294967296,
+      "size": 65536,
+      "uuid": "22222222-2222-4222-8222-222222222222"
+    }
+  ]
+}

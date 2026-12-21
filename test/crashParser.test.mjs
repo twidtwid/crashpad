@@ -12,6 +12,11 @@ import {
 
 const readExample = (name) => readFile(new URL(`../examples/${name}`, import.meta.url), "utf8");
 
+async function analyzeFixture(fileName) {
+  const text = await readFile(new URL(`./fixtures/${fileName}`, import.meta.url), "utf8");
+  return analyzeCrashReport(parseCrashReport(text, { fileName }));
+}
+
 test("parses Apple IPS crash reports as first-line metadata plus JSON report", async () => {
   const parsed = parseCrashReport(await readExample("qlthumbnail.ips"), { fileName: "qlthumbnail.ips" });
 
@@ -22,6 +27,30 @@ test("parses Apple IPS crash reports as first-line metadata plus JSON report", a
   assert.equal(parsed.report.exception.signal, "SIGTRAP");
   assert.equal(parsed.report.faultingThread, 0);
   assert.equal(parsed.report.threads[0].triggered, true);
+});
+
+test("finds the triggered worker in a translated macOS Tahoe crash without faultingThread", async () => {
+  const analysis = await analyzeFixture("macos-tahoe.ips");
+
+  assert.equal(analysis.environment.platform, "macOS");
+  assert.equal(analysis.environment.osVersion, "macOS 26.1 (25B78)");
+  assert.equal(analysis.environment.translated, true);
+  assert.equal(analysis.exception.category, "Memory access");
+  assert.equal(analysis.crashedThread.index, 1);
+  assert.equal(analysis.crashedThread.frames[0].symbol, "decodeTile");
+  assert.equal(analysis.crashedThread.frames[0].address, "0x0000000100001200");
+});
+
+test("recognizes an iOS 26 watchdog by its termination code without an indicator", async () => {
+  const analysis = await analyzeFixture("ios-26.ips");
+
+  assert.equal(analysis.environment.platform, "iOS");
+  assert.equal(analysis.environment.osVersion, "iPhone OS 26.1 (23B85)");
+  assert.equal(analysis.exception.signal, "SIGKILL");
+  assert.equal(analysis.exception.terminationNamespace, "FRONTBOARD");
+  assert.equal(analysis.exception.terminationCodeHex, "0x8badf00d");
+  assert.equal(analysis.osTermination.kind, "watchdog");
+  assert.equal(analysis.runtimeSeconds, 20);
 });
 
 test("builds a structured analysis for a Swift assertion breakpoint crash", () => {
